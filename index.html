@@ -87,18 +87,35 @@ dialog[open]::backdrop{animation:velo .34s var(--ease)}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
 
 
-html,body{overflow-x:clip;-webkit-text-size-adjust:100%}
-body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
-header{position:sticky;top:0;z-index:3;padding:8px 12px;background:rgba(246,246,246,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.7)}
-.hdr-right{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
-.badge{font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.95);color:var(--mut);white-space:nowrap;flex-shrink:0}
-#mes{min-height:36px;padding:4px 8px;font-size:12.5px;width:auto;max-width:152px;flex-shrink:1}
-nav{position:fixed!important;left:10px!important;right:10px!important;bottom:max(8px,env(safe-area-inset-bottom))!important;max-width:560px!important;margin:0 auto!important;padding:4px!important;border-radius:24px!important;background:rgba(255,255,255,.88)!important;box-shadow:0 8px 24px rgba(30,40,100,.14),inset 0 1px 0 #fff!important}
-nav button{padding:3px 2px!important;font-size:9.5px!important;line-height:1.15!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-nav svg{width:19px!important;height:19px!important;margin:0 auto 2px!important}
-@media(max-width:420px){h1{font-size:19px!important;letter-spacing:.08em!important}#mes{max-width:132px;font-size:12px}}
+/* === Rendimiento y UX móvil (Android) === */
+/* 1. Sin blur ni repintados costosos */
+body{background:linear-gradient(160deg,#e6f5fd 0,#f6f6f6 30%,#faeef8 65%,#eaf9f4 100%)}
+.card{background:rgba(255,255,255,.94);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 2px 8px rgba(30,40,100,.08)}
+header{background:#f8f8fb;-webkit-backdrop-filter:none;backdrop-filter:none}
+.grid,dialog[open]::backdrop{animation:none}
+dialog[open]{animation-duration:.18s}
+.bar i{transition:none}
+button{transition:transform .1s}
 
+/* 2. Nav píldora */
+body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+nav{left:14px!important;right:14px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;border-radius:22px!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 4px 14px rgba(30,40,100,.14)!important}
+nav button{flex:1 1 0;min-width:0;min-height:48px;border-radius:18px}
+
+/* 3. Modal: fondo sin scroll */
+html:has(dialog[open]),html:has(dialog[open]) body{overflow:hidden;overscroll-behavior:none}
+dialog{max-height:85vh;max-height:85dvh;overflow-y:auto;overscroll-behavior:contain;background:#f9f9ff}
+dialog::backdrop{background:rgba(20,15,60,.5);-webkit-backdrop-filter:none;backdrop-filter:none;touch-action:none}
+textarea{overscroll-behavior:contain}
+
+/* 4. Toques y foco */
+button,select,label,summary,input{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button,label,summary,nav{-webkit-user-select:none;user-select:none}
+button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+@media(pointer:coarse){input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(24,92,255,.2)}}
+
+/* Fecha cortada en la cabecera (se ve en tu captura) */
+@media(max-width:420px){.badge{display:none}#mes{max-width:185px!important}}
 </style>
 </head>
 <body>
