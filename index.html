@@ -21,7 +21,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:500 15px/1.5 "Plus Jakarta Sans",Inter,system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);min-height:100vh;background:radial-gradient(at 0 0,rgba(13,172,241,.24),transparent 45%),radial-gradient(at 100% 10%,rgba(245,163,224,.3),transparent 45%),radial-gradient(at 60% 100%,rgba(113,246,210,.22),transparent 50%),var(--bg);background-attachment:fixed;padding:env(safe-area-inset-top) 0 96px}
 main,header{max-width:980px;margin:auto;padding:12px 14px}
-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
 h1{font-size:21px;letter-spacing:.04em;color:var(--vio)}h2{font-size:16px;margin-bottom:8px}
 .grid{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:var(--sh);min-width:0}
@@ -56,6 +56,7 @@ textarea.rep{width:100%;height:220px;font-size:12px}
 @media(min-width:760px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}.half{grid-column:span 2}}
 @media(max-width:759px){.half{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* Liquid glass, tipografía y movimiento */
 body{padding-bottom:calc(112px + env(safe-area-inset-bottom));-webkit-font-smoothing:antialiased}
 h1{font-size:24px;font-weight:800;letter-spacing:.14em;color:#185CFF}
 @supports ((-webkit-background-clip:text) or (background-clip:text)){h1{background:linear-gradient(100deg,#185CFF,#0DACF1);-webkit-background-clip:text;background-clip:text;color:transparent}}
@@ -72,8 +73,7 @@ input,select,textarea{border-radius:16px;background:rgba(255,255,255,.82)}
 textarea.note-area{width:100%;min-height:54vh;resize:vertical;padding:14px 16px;line-height:1.65;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.76);box-shadow:inset 0 2px 6px rgba(30,40,100,.04);transition:border-color .25s var(--ease),box-shadow .25s var(--ease)}
 textarea.note-area:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(24,92,255,.14),inset 0 2px 6px rgba(30,40,100,.04)}
 .note-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
-.hdr-right{display:flex;align-items:center;gap:8px}
-.badge{font-size:11.5px;font-weight:700;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);color:var(--mut);white-space:nowrap}
+
 nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:620px;margin:0 auto;padding:6px;border:1px solid #fff;border-radius:28px;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);box-shadow:0 2px 6px rgba(30,40,100,.08),0 14px 34px rgba(30,40,100,.16),inset 0 1px 0 #fff}
 nav button{min-width:0;border-radius:22px;font-size:10px;font-weight:600}
 nav .on{color:#185CFF;background:rgba(24,92,255,.11)}
@@ -85,6 +85,19 @@ dialog[open]::backdrop{animation:velo .34s var(--ease)}
 @keyframes abrir{from{opacity:0;transform:translateY(18px) scale(.96)}}
 @keyframes velo{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
+
+html,body{overflow-x:clip;-webkit-text-size-adjust:100%}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,select{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+header{position:sticky;top:0;z-index:3;padding:8px 12px;background:rgba(246,246,246,.72);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.7)}
+.hdr-right{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 auto}
+.badge{font-size:10.5px;font-weight:700;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.95);color:var(--mut);white-space:nowrap;flex-shrink:0}
+#mes{min-height:36px;padding:4px 8px;font-size:12.5px;width:auto;max-width:152px;flex-shrink:1}
+nav{position:fixed!important;left:8px!important;right:8px!important;bottom:calc(6px + env(safe-area-inset-bottom))!important;max-width:560px!important;margin:0 auto!important;padding:4px!important;transform:translateZ(0);will-change:transform}
+nav button{padding:3px 2px!important;font-size:9.5px!important;line-height:1.15!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav svg{width:19px!important;height:19px!important;margin:0 auto 2px!important}
+@media(max-width:420px){h1{font-size:19px!important;letter-spacing:.08em!important}#mes{max-width:132px;font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -115,7 +128,7 @@ function sanitizeState(p){
     mov:Array.isArray(src.mov)?src.mov.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.d==='string'&&isFinite(Number(x.a))):[],
     debts:Array.isArray(src.debts)?src.debts.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.p==='string'&&isFinite(Number(x.orig))):[],
     notes:typeof src.notes==='string'?src.notes:'',
-    updatedAt:typeof src.updatedAt==='string'?src.updatedAt:new Date().toISOString()
+    updatedAt:typeof src.updatedAt==='string'?src.notes?src.updatedAt:src.updatedAt:new Date().toISOString()
   };
 }
 
@@ -177,6 +190,7 @@ function persist(){
 function save(){persist();render()}
 const cfg=m=>({...DEF,...S.months[m]}),fecha=()=>today().startsWith(mes)?today():mes+'-01';
 
+/* Cálculos: todo sale de los movimientos */
 function bal(f,m){return sum(S.mov.filter(x=>x.d.slice(0,7)<=m),x=>(x.t!=='ex'&&(x.t==='tr'?x.to:x.f)===f?x.a:0)-(x.t!=='in'&&x.f===f?x.a:0))}
 const paid=(d,end='9999')=>sum(S.mov.filter(x=>x.debt===d.id&&x.d.slice(0,7)<=end));
 const pend=(d,end)=>r(d.orig-paid(d,end));
@@ -189,9 +203,11 @@ days=m===now?+today().slice(8):m>now?0:new Date(+m.slice(0,4),+m.slice(5),0).get
 return{m,c,v,cat,total,spent,in:sum(v.filter(x=>x.t==='in')),left:r(c.budget-spent),pct:c.budget?Math.round(spent/c.budget*100):0,
 real:dp('real'),fest:dp('fest'),ret:sum(v.filter(x=>x.t!=='in'&&x.f==='fest')),top:top(cat),day:top(day),avg:days?r(total/days):total?r(total/new Date(+m.slice(0,4),+m.slice(5),0).getDate()):0,
 disp:bal('disp',m),aReal:bal('real',m),aFest:bal('fest',m),owe:sum(debts('owe',m),d=>pend(d,m)),owed:sum(debts('owed',m),d=>pend(d,m))}}
+/* Ningún ahorro puede quedar negativo ni un abono superar la deuda */
 function check(list){for(const f of['real','fest']){const d={};list.forEach(x=>{if(x.t!=='ex'&&(x.t==='tr'?x.to:x.f)===f)d[x.d]=(d[x.d]||0)+x.a;if(x.t!=='in'&&x.f===f)d[x.d]=(d[x.d]||0)-x.a});let s=0;for(const k of Object.keys(d).sort()){s=r(s+d[k]);if(s<0)return'El fondo '+FUND[f]+' quedaría en negativo el '+k+'.'}}
 for(const d of S.debts){if(sum(list.filter(x=>x.debt===d.id))>d.orig)return'Los abonos superarían la deuda de '+d.p+'.'}return''}
 
+/* Copia de seguridad JSON (exportar / importar) */
 function exportBackup(){
   const payload={app:'MONEY',version:1,exportedAt:new Date().toISOString(),data:S};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
@@ -241,6 +257,7 @@ function handleImportFile(file){
   reader.readAsText(file);
 }
 
+/* Formularios */
 function form(title,fields,done){const f=$('#frm');f.innerHTML='<h2>'+esc(title)+'</h2>'+fields.map(([n,l,t,v,o])=>t==='select'?`<label>${l}<select name="${n}">${Object.entries(o).map(([k,y])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(y)}</option>`).join('')}</select></label>`:t==='checkbox'?`<label><input type="checkbox" name="${n}"${v?' checked':''}>${l}</label>`:`<label>${l}<input name="${n}" type="${t}" value="${esc(v??'')}"${t==='number'?' min="0" step="0.01" inputmode="decimal"':''}></label>`).join('')+'<p id="err" role="alert"></p><div class="act"><button class="pri">Guardar</button><button type="button" id="cancel">Cancelar</button></div>';
 $('#cancel').onclick=()=>$('#dlg').close();
 f.onsubmit=e=>{e.preventDefault();const o={};for(const[n,l,t]of fields){const el=f.elements[n];o[n]=t==='checkbox'?el.checked:el.value.trim();if(t==='number'){o[n]=r(Number(el.value));if(el.value===''||!isFinite(o[n])||o[n]<0){$('#err').textContent='Revisa el importe: '+l;return}}}
@@ -265,6 +282,7 @@ if(!o.p||!o.desc||!o.date||!o.orig)return'Completa nombre, descripción, fecha e
 if(old&&S.mov.some(x=>x.debt===old.id&&x.d<o.date))return'Hay abonos anteriores a esa fecha.';
 if(old)Object.assign(old,o);else S.debts.push({...o,k,id:uid()})})}
 
+/* Vistas */
 const card=(t,h,c='w')=>`<section class="card ${c}">${t?'<h2>'+t+'</h2>':''}${h}</section>`,
 kpi=(t,v,c='')=>`<div class="card"><small>${t}</small><div class="val ${c}">${v}</div></div>`,
 btn=(l,a,id='',c='mini')=>`<button class="${c}" data-a="${a}" data-id="${id}">${l}</button>`,
@@ -367,7 +385,9 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
   }
   render();
   if('serviceWorker' in navigator){
-    navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(()=>{});
+    navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).then(reg=>{
+      reg.update().catch(()=>{});
+    }).catch(()=>{});
   }
 })();
 </script>
