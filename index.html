@@ -16,6 +16,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){var t={},h=document.documentElement,m=matchMedia('(prefers-color-scheme: dark)');
+try{t=JSON.parse(localStorage.getItem('money_ui_v1'))||{}}catch(e){}
+window.UI={mode:t.mode||'light',theme:t.theme||'ocean'};
+window.applyUI=function(){var d=UI.mode==='dark'||(UI.mode==='auto'&&m.matches);h.dataset.mode=d?'dark':'light';h.dataset.theme=UI.theme;
+document.querySelectorAll('meta[name="theme-color"],meta[name="color-scheme"]').forEach(function(x){x.content=x.name==='theme-color'?(d?'#0F1222':{ocean:'#185CFF',emerald:'#059669',sunset:'#F97316',graphite:'#1E293B',lavender:'#4F46E5'}[UI.theme]):(d?'dark':'only light')})};
+applyUI();if(m.addEventListener)m.addEventListener('change',applyUI)})();
+</script>
 <style>
 :root{--blue:#185CFF;--vio:#7C55FE;--mag:#C651F7;--cy:#0DACF1;--mint:#71F6D2;--pink:#F5A3E0;--bg:#F6F6F6;--ink:#17163a;--mut:#5d5c7a;--card:rgba(255,255,255,.94);--line:rgba(124,85,254,.16);--sh:0 2px 8px rgba(30,40,100,.08);color-scheme:only light;--ease:cubic-bezier(.22,1,.36,1)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -120,6 +128,34 @@ textarea.note-area:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 
 .reset-step{font-size:11.5px;font-weight:700;color:#e0245e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;display:block}
 details summary{cursor:pointer;font-weight:600;padding:6px 0}
 
+/* Temas y modo oscuro */
+:root{--accent:var(--blue)}
+:root[data-theme=emerald]{--blue:#059669;--vio:#0EA5E9;--mag:#0EA5E9;--cy:#34D399;--end:#0EA5E9}
+:root[data-theme=sunset]{--blue:#F97316;--vio:#EC4899;--mag:#EC4899;--cy:#FBBF24;--end:#EC4899}
+:root[data-theme=graphite]{--blue:#1E293B;--vio:#3B82F6;--mag:#3B82F6;--cy:#60A5FA;--end:#3B82F6}
+:root[data-theme=lavender]{--blue:#4F46E5;--vio:#A855F7;--mag:#A855F7;--cy:#818CF8;--end:#A855F7}
+:root[data-theme] .card.hero{background:linear-gradient(130deg,var(--blue),var(--vio) 60%,var(--end,#a934dc))}
+:root[data-theme] h1{background-image:linear-gradient(100deg,var(--accent),var(--cy))}
+:root[data-theme] nav .on{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+.bar{background:color-mix(in srgb,var(--vio) 18%,transparent)}.hero .bar{background:rgba(255,255,255,.3)}
+.lock-dots i{border-color:var(--accent)}.lock-dots i.on{background:var(--accent)}.lock-dots i.opt{border-color:color-mix(in srgb,var(--accent) 35%,transparent)}
+:root[data-mode=dark]{--bg:#0F1222;--ink:#EEF0FF;--mut:#B4BAD8;--card:#181D33;--line:rgba(180,186,216,.18);--accent:color-mix(in srgb,var(--blue) 50%,#fff);color-scheme:dark}
+:root[data-mode=dark] body,:root[data-mode=dark] #lockScreen{background:#0F1222}
+:root[data-mode=dark] header{background:#0F1222;border-color:var(--line)}
+:root[data-mode=dark] :is(.card:not(.hero),.badge,dialog,.lock-card,.debt-item:not(.debt-paid,.debt-pend),.abono-row){background:#181D33;border-color:var(--line)}
+:root[data-mode=dark] :is(input,select,textarea,textarea.note-area,button:not(.pri,nav button),.pin-pad button){background:#222844;border-color:var(--line)}
+:root[data-mode=dark] nav{background:#181D33!important;border-color:var(--line)!important}
+:root[data-mode=dark] .btn-danger,:root[data-mode=dark] .neg,:root[data-mode=dark] #err{color:#ff7aa2}:root[data-mode=dark] .pos{color:#4ade9f}
+.gear{width:36px;height:36px;min-height:36px;padding:0;flex:0 0 36px;display:grid;place-items:center}
+.gear svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0 14px}.seg button{padding:8px 4px}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0 14px}
+.sw button{padding:6px 0;border-radius:14px;font-size:9.5px;min-width:0}
+.sw i{display:block;width:26px;height:26px;border-radius:50%;margin:0 auto 4px}
+.sw [aria-pressed=true]{outline:2px solid var(--accent)}
+#hdrRight,.hdr-right #mes{min-width:0}
+@media(max-width:420px){header{padding-left:10px;padding-right:10px}.hdr-right #mes{max-width:172px!important}}
+@media(max-width:360px){h1{font-size:17px;letter-spacing:.06em}.hdr-right #mes{max-width:150px!important}}
 </style>
 </head>
 <body>
@@ -127,6 +163,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
   <h1>MONEY</h1>
   <div class="hdr-right">
     <span id="netBadge" class="badge" aria-live="polite">Local</span>
+    <button type="button" id="cfgBtn" class="gear" aria-label="Configuración"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M4.9 4.9 7 7m10 10 2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg></button>
     <input type="month" id="mes" aria-label="Mes seleccionado">
   </div>
 </header>
@@ -947,6 +984,30 @@ else updateLockUI();
     }).catch(()=>{});
   }
 })();
+
+/* Configuración y tutorial */
+const THEMES={ocean:['Océano','#185CFF,#7C55FE,#C651F7'],emerald:['Esmeralda','#059669,#0EA5E9'],sunset:['Atardecer','#F97316,#EC4899'],graphite:['Grafito','#1E293B,#3B82F6'],lavender:['Lavanda','#4F46E5,#A855F7']};
+const TOUR=[
+['Bienvenida','Todo se guarda localmente en este dispositivo y puedes usar la app sin internet. El mes de arriba controla toda la vista.'],
+['Inicio y presupuesto','Mira tu saldo disponible y la barra del presupuesto mensual. Usa + Gasto, + Ingreso y Editar presupuesto.'],
+['Flujos y transferencias','Filtra por concepto, categoría, fechas u orden. Las transferencias entre tus cuentas no cuentan como ingreso ni gasto.'],
+['Cuentas de ahorro libres','Crea una cuenta solo con su nombre. Empieza en S/0.00, sin objetivos ni límites. Deposita y retira libremente.'],
+['Deudas y abonos','Rojo significa pendiente y verde, pagado. Usa Abonar para registrar pagos parciales; cada abono aparece en el historial de su deuda.'],
+['Historial, notas y respaldo','Cierra meses, copia informes para ChatGPT y exporta o importa tu respaldo .json. Puedes configurar PIN o huella, y usar Resetear datos si haces pruebas.']];
+function openModal(html){const f=$('#frm'),d=$('#dlg');f.innerHTML=html;f.onsubmit=e=>e.preventDefault();if(!d.open)d.showModal();d.scrollTop=0;return f}
+function setUI(k,v){UI[k]=v;try{localStorage.setItem('money_ui_v1',JSON.stringify(UI))}catch(e){}applyUI();openSettings()}
+function openSettings(){const b=(k,v,l,x='')=>`<button type="button" data-k="${k}" data-val="${v}" aria-pressed="${UI[k]===v}" class="${k==='mode'&&UI[k]===v?'pri':''}">${x}${l}</button>`;
+const f=openModal(`<h2>Configuración</h2><small>Modo de apariencia</small><div class="seg">${b('mode','light','Claro')}${b('mode','dark','Oscuro')}${b('mode','auto','Automático')}</div><small>Color del tema</small><div class="sw">${Object.entries(THEMES).map(([k,[n,g]])=>b('theme',k,n,`<i style="background:linear-gradient(135deg,${g})"></i>`)).join('')}</div><div class="act"><button type="button" id="tourBtn">Ver tutorial de uso</button><button type="button" id="cfgClose">Cerrar</button></div>`);
+f.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>setUI(x.dataset.k,x.dataset.val));
+$('#tourBtn').onclick=()=>openTour(0);$('#cfgClose').onclick=()=>$('#dlg').close()}
+function openTour(i){const[t,x]=TOUR[i],last=i===TOUR.length-1;
+openModal(`<small>Paso ${i+1}/${TOUR.length}</small><div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h2>${t}</h2><p style="min-height:96px">${x}</p><div class="act"><button type="button" id="tPrev"${i?'':' disabled style="opacity:.4"'}>Anterior</button><button type="button" id="tNext" class="pri" style="flex:1">${last?'Empezar':'Siguiente'}</button><button type="button" id="tSkip">Omitir</button></div>`);
+const end=()=>{try{localStorage.setItem('money_onboarded_v1','1')}catch(e){}$('#dlg').close()};
+$('#tPrev').onclick=()=>openTour(i-1);$('#tNext').onclick=()=>last?end():openTour(i+1);$('#tSkip').onclick=end}
+function firstTour(){try{if(localStorage.getItem('money_onboarded_v1'))return}catch(e){return}if((SEC.enabled&&!unlocked)||pinSetupStep!==null||$('#dlg').open)return;openTour(0)}
+$('#cfgBtn').onclick=openSettings;
+new MutationObserver(firstTour).observe($('#lockScreen'),{attributes:true,attributeFilter:['class']});
+firstTour();
 </script>
 </body>
 </html>
