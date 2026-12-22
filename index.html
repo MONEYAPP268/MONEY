@@ -118,18 +118,24 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 @media(max-width:420px){.badge{display:none}#mes{max-width:185px!important}}
 
 /* === Bloqueo por PIN y Biometría (estilo MONEY) === */
-#lockScreen{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#e6f5fd 0,#f6f6f6 38%,#faeef8 75%,#eaf9f4 100%)}
+html:has(#lockScreen.open),html:has(#lockScreen.open) body{overflow:hidden;overscroll-behavior:none}
+#lockScreen{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#e6f5fd 0,#f6f6f6 38%,#faeef8 75%,#eaf9f4 100%);overflow-y:auto}
 #lockScreen.open{display:flex}
-.lock-card{width:min(92vw,380px);padding:24px 20px;border-radius:28px;background:rgba(255,255,255,.94);border:1px solid #fff;box-shadow:0 18px 44px rgba(30,40,100,.16);text-align:center}
-.lock-dots{display:flex;justify-content:center;gap:12px;margin:16px 0}
-.lock-dots i{width:14px;height:14px;border-radius:999px;border:2px solid var(--blue);background:transparent;display:block;transition:background .12s,transform .12s}
+.lock-card{width:min(92vw,370px);padding:24px 20px;border-radius:28px;background:rgba(255,255,255,.96);border:1px solid #fff;box-shadow:0 18px 44px rgba(30,40,100,.16);text-align:center}
+.lock-icon{width:54px;height:54px;margin:0 auto 10px;border-radius:18px;display:flex;align-items:center;justify-content:center;background:linear-gradient(130deg,var(--blue),var(--vio));color:#fff;box-shadow:0 8px 20px rgba(24,92,255,.28)}
+.lock-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock-dots{display:flex;justify-content:center;align-items:center;gap:10px;margin:14px 0 8px;min-height:22px}
+.lock-dots i{width:13px;height:13px;border-radius:999px;border:2px solid var(--blue);background:transparent;display:block;transition:background .12s,transform .12s}
 .lock-dots i.on{background:var(--blue);transform:scale(1.12)}
-.pin-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
-.pin-pad button{min-height:54px;font-size:19px;font-weight:700;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(30,40,100,.08)}
+.lock-dots i.opt{border-color:rgba(24,92,255,.35)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.pin-pad button{min-height:52px;font-size:19px;font-weight:700;border-radius:18px;background:#fff;box-shadow:0 2px 8px rgba(30,40,100,.08)}
+.pin-pad button.fn{font-size:13px;font-weight:600;color:var(--mut)}
+.lock-bio{width:100%;margin-top:10px;display:none;align-items:center;justify-content:center;gap:8px}
 .lock-note{margin-top:12px;font-size:11.5px;color:var(--mut);line-height:1.4}
-.sec-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
-.sec-row:last-child{border:0}
-
+.sec-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.sec-row:last-of-type{border:0}
+.sec-row>div:first-child{min-width:0}
 </style>
 </head>
 <body>
@@ -145,20 +151,23 @@ button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
 <dialog id="dlg"><form id="frm" novalidate></form></dialog>
 <div id="lockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle">
   <div class="lock-card">
-    <h1 style="font-size:20px;margin-bottom:4px">MONEY</h1>
-    <h2 id="lockTitle" style="margin-bottom:2px">Desbloquear</h2>
-    <small id="lockSub" class="mut">Ingresa tu PIN de 4 a 6 dígitos</small>
+    <div class="lock-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+    </div>
+    <h1 style="font-size:18px;margin-bottom:4px">MONEY</h1>
+    <h2 id="lockTitle" style="margin-bottom:2px">Acceso protegido</h2>
+    <small id="lockSub" class="mut">Se requiere tu PIN o biometría para continuar</small>
     <div id="lockDots" class="lock-dots" aria-hidden="true"></div>
-    <p id="lockErr" class="neg" style="min-height:20px;font-size:13px"></p>
+    <p id="lockErr" class="neg" style="min-height:20px;font-size:12.5px" role="alert"></p>
+    <button type="button" class="pri lock-bio" id="bioBtn">Usar huella / biometría</button>
     <div class="pin-pad" id="pinPad"></div>
     <div class="act" style="justify-content:center;margin-top:12px">
-      <button type="button" class="mini pri" id="bioBtn" style="display:none">Huella / Biometría</button>
-      <button type="button" class="mini" id="pinClear">Borrar</button>
+      <button type="button" class="pri" id="pinSubmit" style="flex:1">Confirmar</button>
+      <button type="button" id="pinCancel" style="display:none">Cancelar</button>
     </div>
-    <p class="lock-note">Aviso: el PIN protege la vista en pantalla, pero no cifra criptográficamente IndexedDB en el navegador.</p>
+    <p class="lock-note">Protección de pantalla local (no cifra criptográficamente IndexedDB).</p>
   </div>
 </div>
-
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script>
 'use strict';
@@ -176,7 +185,7 @@ function sanitizeState(p){
     mov:Array.isArray(src.mov)?src.mov.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.d==='string'&&isFinite(Number(x.a))):[],
     debts:Array.isArray(src.debts)?src.debts.filter(x=>x&&typeof x==='object'&&typeof x.id==='string'&&typeof x.p==='string'&&isFinite(Number(x.orig))):[],
     notes:typeof src.notes==='string'?src.notes:'',
-    updatedAt:typeof src.updatedAt==='string'?src.notes?src.updatedAt:src.updatedAt:new Date().toISOString()
+    updatedAt:typeof src.updatedAt==='string'?src.updatedAt:new Date().toISOString()
   };
 }
 
@@ -333,7 +342,7 @@ if(old)Object.assign(old,o);else S.debts.push({...o,k,id:uid()})})}
 /* Vistas */
 const card=(t,h,c='w')=>`<section class="card ${c}">${t?'<h2>'+t+'</h2>':''}${h}</section>`,
 kpi=(t,v,c='')=>`<div class="card"><small>${t}</small><div class="val ${c}">${v}</div></div>`,
-btn=(l,a,id='',c='mini')=>`<button class="${c}" data-a="${a}" data-id="${id}">${l}</button>`,
+btn=(l,a,id='',c='mini')=>`<button type="button" class="${c}" data-a="${a}" data-id="${id}">${l}</button>`,
 bar=p=>`<div class="bar"><i style="width:${Math.min(100,Math.max(0,p))}%"></i></div>`,
 line=(a,b)=>`<div class="row"><div>${a}</div><b>${b}</b></div>`,empty=t=>`<p class="mut">${t}</p>`;
 function chart(labels,series){const max=Math.max(1,...series.flatMap(s=>s[1])),W=320,x=i=>18+i*(W-36)/(labels.length-1||1),y=v=>115-v/max*100;
@@ -390,7 +399,13 @@ dd:id=>{if(confirm('¿Borrar la deuda? Los abonos seguirán como movimientos de 
 pay:id=>{const d=S.debts.find(x=>x.id===id);if(d)movForm(d.k==='owe'?'ex':'in',null,{a:pend(d),debt:id,cat:d.k==='owe'?'Otros':'Cobro',c:(d.k==='owe'?'Pago a ':'Cobro de ')+d.p})},
 close:()=>{S.months[mes]={...cfg(mes),...S.months[mes],closed:{date:today(),text:report()}};save()},
 rm:()=>showReport(false),ry:()=>showReport(true),exp:exportBackup,imp:triggerImport,
-inst:async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},sec:openSecurityModal,lockNow:()=>{$('#dlg').close();lockApp('Bloqueo manual')},pinSet:()=>{$('#dlg').close();openPinSetup('create')},pinChg:()=>{$('#dlg').close();openPinSetup('change')},pinOff:()=>{if(confirm('¿Desactivar el PIN de pantalla?')){SEC.enabled=false;SEC.hash='';SEC.salt='';SEC.bioEnabled=false;SEC.bioCredId='';unlocked=true;saveSec();$('#dlg').close();render()}},bioOn:async()=>{try{await registerBiometrics()}catch(e){alert('No se pudo vincular la biometría (revisa que estés en HTTPS y con huella/bloqueo activo en Android).')}},bioOff:()=>{SEC.bioEnabled=false;SEC.bioCredId='';saveSec();render()},
+inst:async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;render()},sec:openSecurityModal,
+lockNow:()=>{$('#dlg').close();lockApp('Bloqueo manual')},
+pinSet:()=>{$('#dlg').close();openPinSetup('create')},
+pinChg:()=>{$('#dlg').close();openPinSetup('change')},
+pinOff:()=>{if(confirm('¿Desactivar el PIN de pantalla y la biometría?')){SEC.enabled=false;SEC.hash='';SEC.salt='';SEC.bioEnabled=false;SEC.bioCredId='';unlocked=true;pinSetupStep=null;saveSec();$('#dlg').close();updateLockUI();render()}},
+bioOn:async()=>{await registerBiometrics()},
+bioOff:()=>{SEC.bioEnabled=false;SEC.bioCredId='';saveSec();openSecurityModal()},
 demo:()=>{demo();save()},
 delDemo:()=>{const ids=S.debts.filter(d=>d.demo).map(d=>d.id),l=S.mov.filter(x=>!x.demo);l.forEach(x=>{if(ids.includes(x.debt))delete x.debt});const e=check(l);if(e)return alert('Primero ajusta tus registros que dependen del ejemplo. '+e);S.mov=l;S.debts=S.debts.filter(d=>!d.demo);save()}};
 
@@ -418,13 +433,26 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredIns
 
 /* === Seguridad: PIN (SHA-256 con salt) + Biometría WebAuthn local === */
 const SEC_KEY='money_sec_v1';
-let SEC={enabled:false,hash:'',salt:'',autoLockSec:120,bioEnabled:false,bioCredId:''};
-let unlocked=false,pinBuf='',pinSetupStep=null,pinTemp='',lastActivity=Date.now();
+let SEC={enabled:false,hash:'',salt:'',autoLockSec:120,lockOnHide:true,bioEnabled:false,bioCredId:''};
+let unlocked=false,pinBuf='',pinSetupStep=null,pinTemp='',lastActivity=Date.now(),bioInProgress=false;
 
 function loadSec(){
   try{
     const raw=localStorage.getItem(SEC_KEY);
-    if(raw){const p=JSON.parse(raw);SEC={...SEC,...(p&&typeof p==='object'?p:{})}}
+    if(raw){
+      const p=JSON.parse(raw);
+      if(p&&typeof p==='object'){
+        SEC={
+          enabled:!!p.enabled,
+          hash:typeof p.hash==='string'?p.hash:'',
+          salt:typeof p.salt==='string'?p.salt:'',
+          autoLockSec:Number.isFinite(Number(p.autoLockSec))?Number(p.autoLockSec):120,
+          lockOnHide:typeof p.lockOnHide==='boolean'?p.lockOnHide:true,
+          bioEnabled:!!p.bioEnabled,
+          bioCredId:typeof p.bioCredId==='string'?p.bioCredId:''
+        };
+      }
+    }
   }catch(e){}
 }
 function saveSec(){
@@ -440,7 +468,7 @@ function genSalt(){
   return [...a].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 function bioSupported(){
-  return !!(window.PublicKeyCredential && navigator.credentials && window.crypto && window.crypto.subtle);
+  return !!(window.isSecureContext && window.PublicKeyCredential && navigator.credentials && window.crypto && window.crypto.subtle);
 }
 function b64ToBuf(b64){
   const bin=atob(b64);const arr=new Uint8Array(bin.length);
@@ -453,28 +481,43 @@ function bufToB64(buf){
   return btoa(bin);
 }
 async function registerBiometrics(){
-  if(!bioSupported())return alert('Este navegador o dispositivo no soporta biometría web aquí.');
-  const challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
-  const userId=new Uint8Array(16);crypto.getRandomValues(userId);
-  const cred=await navigator.credentials.create({
-    publicKey:{
-      challenge,
-      rp:{name:'MONEY'},
-      user:{id:userId,name:'usuario@money.local',displayName:'Usuario MONEY'},
-      pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
-      authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
-      timeout:60000
-    }
-  });
-  if(!cred)return;
-  SEC.bioCredId=bufToB64(cred.rawId);
-  SEC.bioEnabled=true;
-  saveSec();
-  render();
-  alert('Biometría vinculada en este dispositivo.');
+  if(!SEC.enabled){alert('Primero activa un PIN de respaldo antes de vincular la huella o rostro.');return}
+  if(!bioSupported()){alert('La biometría requiere HTTPS y un navegador compatible en tu dispositivo.');return}
+  bioInProgress=true;
+  try{
+    const challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
+    const userId=new Uint8Array(16);crypto.getRandomValues(userId);
+    const cred=await navigator.credentials.create({
+      publicKey:{
+        challenge,
+        rp:{name:'MONEY'},
+        user:{id:userId,name:'usuario@money.local',displayName:'Usuario MONEY'},
+        pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+        authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},
+        timeout:60000
+      }
+    });
+    if(!cred)return;
+    SEC.bioCredId=bufToB64(cred.rawId);
+    SEC.bioEnabled=true;
+    saveSec();
+    openSecurityModal();
+    alert('Biometría vinculada correctamente en este dispositivo.');
+  }catch(e){
+    const msg=e&&e.name==='NotAllowedError'
+      ?'Se canceló o el sistema no autorizó la huella/rostro.'
+      :'No se pudo vincular la biometría ('+(e&&e.name?e.name:'error')+'). Verifica que tengas bloqueo con huella/rostro activo en Android.';
+    alert(msg);
+  }finally{
+    lastActivity=Date.now();
+    setTimeout(()=>{bioInProgress=false},600);
+  }
 }
 async function verifyBiometrics(){
   if(!bioSupported()||!SEC.bioEnabled||!SEC.bioCredId)return false;
+  bioInProgress=true;
+  const errEl=$('#lockErr');
+  if(errEl){errEl.className='mut';errEl.textContent='Esperando verificación biométrica...'}
   try{
     const challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
     const res=await navigator.credentials.get({
@@ -485,78 +528,103 @@ async function verifyBiometrics(){
         timeout:60000
       }
     });
-    if(res){unlocked=true;pinBuf='';lastActivity=Date.now();updateLockUI();render();return true}
-  }catch(e){}
+    if(res){
+      unlocked=true;pinBuf='';pinSetupStep=null;lastActivity=Date.now();
+      if(errEl){errEl.className='neg';errEl.textContent=''}
+      updateLockUI();render();
+      return true;
+    }
+  }catch(e){
+    if(errEl){
+      errEl.className='neg';
+      errEl.textContent='No se completó la biometría. Reintenta o ingresa tu PIN.';
+    }
+  }finally{
+    setTimeout(()=>{bioInProgress=false},600);
+  }
   return false;
 }
 function renderPinPad(){
   const pad=$('#pinPad');if(!pad)return;
-  const keys=['1','2','3','4','5','6','7','8','9','','0','⌫'];
-  pad.innerHTML=keys.map(k=>k===''?'<div></div>':`<button type="button" data-k="${k}">${k}</button>`).join('');
+  const keys=['1','2','3','4','5','6','7','8','9','Limpiar','0','⌫'];
+  pad.innerHTML=keys.map(k=>`<button type="button" class="${k==='Limpiar'||k==='⌫'?'fn':''}" data-k="${k}">${k}</button>`).join('');
 }
 function updateLockUI(){
   const el=$('#lockScreen');if(!el)return;
-  const shouldLock=SEC.enabled && !unlocked;
+  const isSetup=pinSetupStep!==null;
+  const shouldLock=isSetup || (SEC.enabled && !unlocked);
   el.classList.toggle('open',shouldLock);
   if(!shouldLock)return;
   const dots=$('#lockDots');
   const len=pinBuf.length;
-  dots.innerHTML=[0,1,2,3].map(i=>`<i class="${i<len?'on':''}"></i>`).join('')+(len>4?`<small class="mut">+${len-4}</small>`:'');
+  dots.innerHTML=[0,1,2,3,4,5].map(i=>`<i class="${i<len?'on':(i>=4?'opt':'')}"></i>`).join('');
   const bioBtn=$('#bioBtn');
-  if(bioBtn)bioBtn.style.display=(SEC.bioEnabled&&SEC.bioCredId&&bioSupported())?'inline-flex':'none';
+  if(bioBtn)bioBtn.style.display=(!isSetup && SEC.enabled && SEC.bioEnabled && SEC.bioCredId && bioSupported())?'flex':'none';
+  const cancelBtn=$('#pinCancel');
+  if(cancelBtn)cancelBtn.style.display=isSetup?'inline-flex':'none';
+  const subBtn=$('#pinSubmit');
+  if(subBtn){
+    subBtn.disabled=len<4;
+    subBtn.style.opacity=len<4?'.55':'1';
+    subBtn.textContent=isSetup?'Continuar':'Desbloquear';
+  }
 }
 function lockApp(reason=''){
   if(!SEC.enabled)return;
+  if($('#dlg')?.open)$('#dlg').close();
   unlocked=false;pinBuf='';pinSetupStep=null;pinTemp='';
-  $('#lockTitle').textContent='Aplicación bloqueada';
-  $('#lockSub').textContent=reason||'Ingresa tu PIN para continuar';
-  $('#lockErr').textContent='';
+  $('#lockTitle').textContent='Acceso protegido';
+  $('#lockSub').textContent=reason||'Se requiere tu PIN o biometría para continuar';
+  const errEl=$('#lockErr');if(errEl){errEl.className='neg';errEl.textContent=''}
   updateLockUI();
 }
 async function submitPinValue(val){
-  if(!/^\d{4,6}$/.test(val)){$('#lockErr').textContent='Usa entre 4 y 6 dígitos.';pinBuf='';updateLockUI();return}
-  if(!SEC.enabled || pinSetupStep==='create'){
+  const errEl=$('#lockErr');
+  if(errEl)errEl.className='neg';
+  if(!/^\d{4,6}$/.test(val)){
+    if(errEl)errEl.textContent='Ingresa entre 4 y 6 dígitos.';
+    updateLockUI();return;
+  }
+  if(pinSetupStep==='create'){
     pinTemp=val;pinSetupStep='confirm';pinBuf='';
     $('#lockTitle').textContent='Confirmar PIN';
-    $('#lockSub').textContent='Escribe el mismo PIN otra vez';
-    $('#lockErr').textContent='';
-    updateLockUI();
-    return;
+    $('#lockSub').textContent='Escribe el mismo PIN una vez más';
+    if(errEl)errEl.textContent='';
+    updateLockUI();return;
   }
   if(pinSetupStep==='confirm'){
     if(val!==pinTemp){
-      pinBuf='';pinTemp='';
-      $('#lockErr').textContent='Los PIN no coinciden. Intenta de nuevo.';
-      updateLockUI();
-      return;
+      pinBuf='';
+      if(errEl)errEl.textContent='Los PIN no coinciden. Intenta de nuevo.';
+      updateLockUI();return;
     }
     const salt=genSalt();
     SEC.salt=salt;
     SEC.hash=await sha256Hex(salt+':'+val);
     SEC.enabled=true;
     saveSec();
-    unlocked=true;pinBuf='';pinSetupStep=null;pinTemp='';
-    updateLockUI();
-    render();
-    alert('PIN configurado correctamente.');
+    unlocked=true;pinBuf='';pinSetupStep=null;pinTemp='';lastActivity=Date.now();
+    updateLockUI();render();
+    alert('PIN activado correctamente. Ya puedes configurar bloqueo al salir o huella en Seguridad · PIN.');
     return;
   }
   if(pinSetupStep==='change_old'){
     const h=await sha256Hex(SEC.salt+':'+val);
-    if(h!==SEC.hash){pinBuf='';$('#lockErr').textContent='PIN actual incorrecto.';updateLockUI();return}
+    if(h!==SEC.hash){pinBuf='';if(errEl)errEl.textContent='PIN actual incorrecto.';updateLockUI();return}
     pinSetupStep='create';pinBuf='';
     $('#lockTitle').textContent='Nuevo PIN';
-    $('#lockSub').textContent='Elige un PIN de 4 a 6 dígitos';
-    $('#lockErr').textContent='';
-    updateLockUI();
-    return;
+    $('#lockSub').textContent='Elige un nuevo PIN de 4 a 6 dígitos';
+    if(errEl)errEl.textContent='';
+    updateLockUI();return;
   }
   const h=await sha256Hex(SEC.salt+':'+val);
   if(h===SEC.hash){
-    unlocked=true;pinBuf='';lastActivity=Date.now();$('#lockErr').textContent='';
+    unlocked=true;pinBuf='';lastActivity=Date.now();
+    if(errEl)errEl.textContent='';
     updateLockUI();render();
   }else{
-    pinBuf='';$('#lockErr').textContent='PIN incorrecto.';updateLockUI();
+    pinBuf='';if(errEl)errEl.textContent='PIN incorrecto.';
+    updateLockUI();
   }
 }
 function openPinSetup(mode='create'){
@@ -569,31 +637,47 @@ function openPinSetup(mode='create'){
     $('#lockTitle').textContent='Configurar PIN';
     $('#lockSub').textContent='Elige un PIN de 4 a 6 dígitos';
   }
-  pinBuf='';pinTemp='';$('#lockErr').textContent='';
-  unlocked=false;
+  pinBuf='';pinTemp='';
+  const errEl=$('#lockErr');if(errEl){errEl.className='neg';errEl.textContent=''}
   updateLockUI();
 }
 function openSecurityModal(){
   const f=$('#frm');
+  f.onsubmit=e=>e.preventDefault();
   f.innerHTML=`<h2>Seguridad y acceso</h2>
-    <div class="sec-row"><div><b>PIN de pantalla</b><br><small class="mut">${SEC.enabled?'Activo (4-6 dígitos)':'Desactivado'}</small></div>
-      <div class="act">${!SEC.enabled?btn('Activar PIN','pinSet'):btn('Cambiar','pinChg')+btn('Desactivar','pinOff')}</div></div>
-    <div class="sec-row"><div><b>Bloqueo manual</b><br><small class="mut">Bloquea MONEY al instante</small></div>
-      <div>${SEC.enabled?btn('Bloquear ahora','lockNow','pri'):'<small class="mut">Activa un PIN</small>'}</div></div>
-    <div class="sec-row"><div><b>Inactividad</b><br><small class="mut">Auto-bloqueo si no tocas la app</small></div>
-      <select id="autoLockSel">
+    <div class="sec-row">
+      <div><b>PIN de acceso</b><br><small class="mut">${SEC.enabled?'Activo (4 a 6 dígitos)':'Desactivado'}</small></div>
+      <div class="act">${!SEC.enabled?btn('Activar PIN','pinSet','','mini pri'):btn('Cambiar','pinChg')+btn('Desactivar','pinOff')}</div>
+    </div>
+    <div class="sec-row">
+      <div><b>Bloquear al salir / cerrar</b><br><small class="mut">Bloquea al instante al minimizar o cerrar la app</small></div>
+      <label style="margin:0"><input type="checkbox" id="lockHideChk"${SEC.lockOnHide?' checked':''}${!SEC.enabled?' disabled':''}></label>
+    </div>
+    <div class="sec-row">
+      <div><b>Inactividad en pantalla</b><br><small class="mut">Auto-bloqueo si dejas la app abierta</small></div>
+      <select id="autoLockSel"${!SEC.enabled?' disabled':''}>
         <option value="0"${SEC.autoLockSec===0?' selected':''}>Nunca</option>
         <option value="60"${SEC.autoLockSec===60?' selected':''}>1 minuto</option>
         <option value="120"${SEC.autoLockSec===120?' selected':''}>2 minutos</option>
         <option value="300"${SEC.autoLockSec===300?' selected':''}>5 minutos</option>
-      </select></div>
-    <div class="sec-row"><div><b>Biometría (huella/rostro)</b><br><small class="mut">${bioSupported()?(SEC.bioEnabled?'Vinculada en este equipo':'Disponible en este equipo'):'No compatible aquí'}</small></div>
-      <div class="act">${bioSupported()?(SEC.bioEnabled?btn('Quitar','bioOff'):btn('Vincular','bioOn')):'<small class="mut">No disponible</small>'}</div></div>
-    <p class="lock-note">Limitación real: en una PWA estática, el PIN evita miradas casuales pero no cifra IndexedDB a nivel de sistema.</p>
+      </select>
+    </div>
+    <div class="sec-row">
+      <div><b>Bloqueo manual</b><br><small class="mut">Bloquea MONEY en este momento</small></div>
+      <div>${SEC.enabled?btn('Bloquear ahora','lockNow','','mini pri'):'<small class="mut">Activa un PIN</small>'}</div>
+    </div>
+    <div class="sec-row">
+      <div><b>Huella / Biometría</b><br><small class="mut">${!bioSupported()?'No compatible aquí':!SEC.enabled?'Activa primero un PIN':(SEC.bioEnabled&&SEC.bioCredId?'Activa en este equipo':'Disponible en este equipo')}</small></div>
+      <div class="act">${bioSupported()&&SEC.enabled?(SEC.bioEnabled&&SEC.bioCredId?btn('Quitar','bioOff'):btn('Vincular','bioOn','','mini pri')):'<small class="mut">—</small>'}</div>
+    </div>
+    <p class="lock-note">Limitación real: el PIN y la biometría protegen el acceso visual en pantalla, pero no cifran criptográficamente IndexedDB en el navegador.</p>
     <div class="act"><button type="button" id="cancel">Cerrar</button></div>`;
   $('#cancel').onclick=()=>$('#dlg').close();
-  $('#autoLockSel').onchange=e=>{SEC.autoLockSec=Number(e.target.value)||0;saveSec()};
-  $('#dlg').showModal();
+  const sel=$('#autoLockSel');
+  if(sel)sel.onchange=e=>{SEC.autoLockSec=Number(e.target.value)||0;saveSec()};
+  const chk=$('#lockHideChk');
+  if(chk)chk.onchange=e=>{SEC.lockOnHide=!!e.target.checked;saveSec()};
+  if(!$('#dlg').open)$('#dlg').showModal();
 }
 
 renderPinPad();
@@ -601,25 +685,44 @@ $('#pinPad').addEventListener('click',e=>{
   const b=e.target.closest('button[data-k]');if(!b)return;
   const k=b.dataset.k;
   if(k==='⌫'){pinBuf=pinBuf.slice(0,-1);updateLockUI();return}
-  pinBuf=(pinBuf+k).slice(0,6);
+  if(k==='Limpiar'){pinBuf='';updateLockUI();return}
+  if(pinBuf.length>=6)return;
+  pinBuf+=k;
   updateLockUI();
-  if(pinBuf.length===6)submitPinValue(pinBuf);
 });
-$('#pinClear').onclick=()=>{
-  if(pinBuf.length>=4)submitPinValue(pinBuf);
-  else{pinBuf='';$('#lockErr').textContent='Escribe al menos 4 dígitos.';updateLockUI()}
+$('#pinSubmit').onclick=()=>{submitPinValue(pinBuf)};
+$('#pinCancel').onclick=()=>{
+  pinBuf='';pinTemp='';pinSetupStep=null;
+  unlocked=true;
+  updateLockUI();
 };
 $('#bioBtn').onclick=()=>verifyBiometrics();
-['pointerdown','keydown','touchstart'].forEach(ev=>document.addEventListener(ev,()=>{lastActivity=Date.now()},{passive:true}));
-document.addEventListener('visibilitychange',()=>{if(document.hidden && SEC.enabled && SEC.autoLockSec>0)lockApp('Bloqueada al salir de la app')});
-setInterval(()=>{
-  if(SEC.enabled && unlocked && SEC.autoLockSec>0 && (Date.now()-lastActivity) > SEC.autoLockSec*1000){
+['pointerdown','keydown','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,()=>{if(unlocked)lastActivity=Date.now()},{passive:true}));
+document.addEventListener('visibilitychange',()=>{
+  if(!SEC.enabled||bioInProgress)return;
+  if(document.hidden){
+    if(unlocked && SEC.lockOnHide)lockApp('Bloqueada al salir de la app');
+  }else if(unlocked && SEC.autoLockSec>0 && (Date.now()-lastActivity)>=SEC.autoLockSec*1000){
     lockApp('Bloqueada por inactividad');
   }
-},10000);
+});
+window.addEventListener('pagehide',()=>{
+  if(SEC.enabled && unlocked && !bioInProgress && SEC.lockOnHide)lockApp('Bloqueada al cerrar la app');
+});
+window.addEventListener('focus',()=>{
+  if(SEC.enabled && unlocked && !bioInProgress && SEC.autoLockSec>0 && (Date.now()-lastActivity)>=SEC.autoLockSec*1000){
+    lockApp('Bloqueada por inactividad');
+  }
+});
+setInterval(()=>{
+  if(SEC.enabled && unlocked && !bioInProgress && SEC.autoLockSec>0 && (Date.now()-lastActivity)>=SEC.autoLockSec*1000){
+    lockApp('Bloqueada por inactividad');
+  }
+},5000);
 loadSec();
 unlocked=!SEC.enabled;
-updateLockUI();
+if(SEC.enabled)lockApp('Se requiere tu PIN o biometría para continuar');
+else updateLockUI();
 
 (function boot(){
   updateNetBadge();
