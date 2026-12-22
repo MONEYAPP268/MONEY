@@ -24,29 +24,6 @@ window.applyUI=function(){var d=UI.mode==='dark'||(UI.mode==='auto'&&m.matches);
 document.querySelectorAll('meta[name="theme-color"],meta[name="color-scheme"]').forEach(function(x){x.content=x.name==='theme-color'?(d?'#0F1222':{ocean:'#185CFF',emerald:'#059669',sunset:'#F97316',graphite:'#1E293B',lavender:'#4F46E5'}[UI.theme]):(d?'dark':'only light')})};
 applyUI();if(m.addEventListener)m.addEventListener('change',applyUI)})();
 
-/* Configuración y tutorial */
-const THEMES={ocean:['Océano','#185CFF,#7C55FE,#C651F7'],emerald:['Esmeralda','#059669,#0EA5E9'],sunset:['Atardecer','#F97316,#EC4899'],graphite:['Grafito','#1E293B,#3B82F6'],lavender:['Lavanda','#4F46E5,#A855F7']};
-const TOUR=[
-['Bienvenida','Todo se guarda localmente en este dispositivo y puedes usar la app sin internet. El mes de arriba controla toda la vista.'],
-['Inicio y presupuesto','Mira tu saldo disponible y la barra del presupuesto mensual. Usa + Gasto, + Ingreso y Editar presupuesto.'],
-['Flujos y transferencias','Filtra por concepto, categoría, fechas u orden. Las transferencias entre tus cuentas no cuentan como ingreso ni gasto.'],
-['Cuentas de ahorro libres','Crea una cuenta solo con su nombre. Empieza en S/0.00, sin objetivos ni límites. Deposita y retira libremente.'],
-['Deudas y abonos','Rojo significa pendiente y verde, pagado. Usa Abonar para registrar pagos parciales; cada abono aparece en el historial de su deuda.'],
-['Historial, notas y respaldo','Cierra meses, copia informes para ChatGPT y exporta o importa tu respaldo .json. Puedes configurar PIN o huella, y usar Resetear datos si haces pruebas.']];
-function openModal(html){const f=$('#frm'),d=$('#dlg');f.innerHTML=html;f.onsubmit=e=>e.preventDefault();if(!d.open)d.showModal();d.scrollTop=0;return f}
-function setUI(k,v){UI[k]=v;try{localStorage.setItem('money_ui_v1',JSON.stringify(UI))}catch(e){}applyUI();openSettings()}
-function openSettings(){const b=(k,v,l,x='')=>`<button type="button" data-k="${k}" data-val="${v}" aria-pressed="${UI[k]===v}" class="${k==='mode'&&UI[k]===v?'pri':''}">${x}${l}</button>`;
-const f=openModal(`<h2>Configuración</h2><small>Modo de apariencia</small><div class="seg">${b('mode','light','Claro')}${b('mode','dark','Oscuro')}${b('mode','auto','Automático')}</div><small>Color del tema</small><div class="sw">${Object.entries(THEMES).map(([k,[n,g]])=>b('theme',k,n,`<i style="background:linear-gradient(135deg,${g})"></i>`)).join('')}</div><div class="act"><button type="button" id="tourBtn">Ver tutorial de uso</button><button type="button" id="cfgClose">Cerrar</button></div>`);
-f.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>setUI(x.dataset.k,x.dataset.val));
-$('#tourBtn').onclick=()=>openTour(0);$('#cfgClose').onclick=()=>$('#dlg').close()}
-function openTour(i){const[t,x]=TOUR[i],last=i===TOUR.length-1;
-openModal(`<small>Paso ${i+1}/${TOUR.length}</small><div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h2>${t}</h2><p style="min-height:96px">${x}</p><div class="act"><button type="button" id="tPrev"${i?'':' disabled style="opacity:.4"'}>Anterior</button><button type="button" id="tNext" class="pri" style="flex:1">${last?'Empezar':'Siguiente'}</button><button type="button" id="tSkip">Omitir</button></div>`);
-const end=()=>{try{localStorage.setItem('money_onboarded_v1','1')}catch(e){}$('#dlg').close()};
-$('#tPrev').onclick=()=>openTour(i-1);$('#tNext').onclick=()=>last?end():openTour(i+1);$('#tSkip').onclick=end}
-function firstTour(){try{if(localStorage.getItem('money_onboarded_v1'))return}catch(e){return}if((SEC.enabled&&!unlocked)||pinSetupStep!==null||$('#dlg').open)return;openTour(0)}
-$('#cfgBtn').onclick=openSettings;
-new MutationObserver(firstTour).observe($('#lockScreen'),{attributes:true,attributeFilter:['class']});
-firstTour();
 </script>
 <style>
 :root{--blue:#185CFF;--vio:#7C55FE;--mag:#C651F7;--cy:#0DACF1;--mint:#71F6D2;--pink:#F5A3E0;--bg:#F6F6F6;--ink:#17163a;--mut:#5d5c7a;--card:rgba(255,255,255,.94);--line:rgba(124,85,254,.16);--sh:0 2px 8px rgba(30,40,100,.08);color-scheme:only light;--ease:cubic-bezier(.22,1,.36,1)}
@@ -1009,6 +986,29 @@ else updateLockUI();
     }).catch(()=>{});
   }
 })();
+/* Configuración y tutorial */
+const THEMES={ocean:['Océano','#185CFF,#7C55FE,#C651F7'],emerald:['Esmeralda','#059669,#0EA5E9'],sunset:['Atardecer','#F97316,#EC4899'],graphite:['Grafito','#1E293B,#3B82F6'],lavender:['Lavanda','#4F46E5,#A855F7']};
+const TOUR=[
+['Bienvenida','Todo se guarda localmente en este dispositivo y puedes usar la app sin internet. El mes de arriba controla toda la vista.'],
+['Inicio y presupuesto','Mira tu saldo disponible y la barra del presupuesto mensual. Usa + Gasto, + Ingreso y Editar presupuesto.'],
+['Flujos y transferencias','Filtra por concepto, categoría, fechas u orden. Las transferencias entre tus cuentas no cuentan como ingreso ni gasto.'],
+['Cuentas de ahorro libres','Crea una cuenta solo con su nombre. Empieza en S/0.00, sin objetivos ni límites. Deposita y retira libremente.'],
+['Deudas y abonos','Rojo significa pendiente y verde, pagado. Usa Abonar para registrar pagos parciales; cada abono aparece en el historial de su deuda.'],
+['Historial, notas y respaldo','Cierra meses, copia informes para ChatGPT y exporta o importa tu respaldo .json. Puedes configurar PIN o huella, y usar Resetear datos si haces pruebas.']];
+function openModal(html){const f=$('#frm'),d=$('#dlg');f.innerHTML=html;f.onsubmit=e=>e.preventDefault();if(!d.open)d.showModal();d.scrollTop=0;return f}
+function setUI(k,v){UI[k]=v;try{localStorage.setItem('money_ui_v1',JSON.stringify(UI))}catch(e){}applyUI();openSettings()}
+function openSettings(){const b=(k,v,l,x='')=>`<button type="button" data-k="${k}" data-val="${v}" aria-pressed="${UI[k]===v}" class="${k==='mode'&&UI[k]===v?'pri':''}">${x}${l}</button>`;
+const f=openModal(`<h2>Configuración</h2><small>Modo de apariencia</small><div class="seg">${b('mode','light','Claro')}${b('mode','dark','Oscuro')}${b('mode','auto','Automático')}</div><small>Color del tema</small><div class="sw">${Object.entries(THEMES).map(([k,[n,g]])=>b('theme',k,n,`<i style="background:linear-gradient(135deg,${g})"></i>`)).join('')}</div><div class="act"><button type="button" id="tourBtn">Ver tutorial de uso</button><button type="button" id="cfgClose">Cerrar</button></div>`);
+f.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>setUI(x.dataset.k,x.dataset.val));
+$('#tourBtn').onclick=()=>openTour(0);$('#cfgClose').onclick=()=>$('#dlg').close()}
+function openTour(i){const[t,x]=TOUR[i],last=i===TOUR.length-1;
+openModal(`<small>Paso ${i+1}/${TOUR.length}</small><div class="bar"><i style="width:${(i+1)/TOUR.length*100}%"></i></div><h2>${t}</h2><p style="min-height:96px">${x}</p><div class="act"><button type="button" id="tPrev"${i?'':' disabled style="opacity:.4"'}>Anterior</button><button type="button" id="tNext" class="pri" style="flex:1">${last?'Empezar':'Siguiente'}</button><button type="button" id="tSkip">Omitir</button></div>`);
+const end=()=>{try{localStorage.setItem('money_onboarded_v1','1')}catch(e){}$('#dlg').close()};
+$('#tPrev').onclick=()=>openTour(i-1);$('#tNext').onclick=()=>last?end():openTour(i+1);$('#tSkip').onclick=end}
+function firstTour(){try{if(localStorage.getItem('money_onboarded_v1'))return}catch(e){return}if((SEC.enabled&&!unlocked)||pinSetupStep!==null||$('#dlg').open)return;openTour(0)}
+$('#cfgBtn').onclick=openSettings;
+new MutationObserver(firstTour).observe($('#lockScreen'),{attributes:true,attributeFilter:['class']});
+firstTour();
 </script>
 </body>
 </html>
