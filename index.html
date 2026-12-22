@@ -115,6 +115,11 @@ textarea.note-area:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 
 @media(max-width:759px){.half{grid-column:1/-1}}
 @media(max-width:420px){h1{font-size:20px;letter-spacing:.1em}.badge{display:none}#mes{max-width:185px!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,dialog::backdrop{animation:none!important;transition:none!important}}
+
+.reset-warn{padding:12px;border-radius:16px;background:rgba(224,36,94,.07);border:1px solid rgba(224,36,94,.24);margin:10px 0;font-size:13px;line-height:1.45}
+.reset-step{font-size:11.5px;font-weight:700;color:#e0245e;text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px;display:block}
+details summary{cursor:pointer;font-weight:600;padding:6px 0}
+
 </style>
 </head>
 <body>
@@ -444,7 +449,7 @@ inicio(){
   card('Deudas y análisis',line('Debo',money(s.owe))+line('Me deben',money(s.owed))+line('Gasto diario promedio',money(s.avg))+line('Mayor categoría',s.top?s.top[0]+' ('+money(s.top[1])+')':'Sin datos')+line('Día de mayor gasto',s.day?s.day[0]+' ('+money(s.day[1])+')':'Sin datos')+line('Frente al mes anterior',p.total?(dif>=0?'+':'')+money(dif):'Sin datos previos'),S.accounts.length?'half':'w')+
   card('Gastos por categoría',cats(s),'half')+
   card('Ingresos y gastos',chart(lab(h),[['Ingresos',h.map(x=>x.in),'#0DACF1'],['Gastos',h.map(x=>x.total),'#C651F7']]),'half')+
-  card('Respaldo y acciones',`<div class="act-grid">${btn('Informe para ChatGPT','rm','','pri span-2')}${btn('Exportar copia (.json)','exp')}${btn('Importar copia','imp')}${btn('Seguridad · PIN','sec')}${deferredInstall?btn('Instalar app','inst'):''}${S.mov.some(x=>x.demo)||S.debts.some(x=>x.demo)?btn('Borrar ejemplo','delDemo'):!S.mov.length&&!S.debts.length&&!S.accounts.length?btn('Cargar ejemplo','demo'):''}</div>`);
+  card('Respaldo y acciones',`<div class="act-grid">${btn('Informe para ChatGPT','rm','','pri span-2')}${btn('Exportar copia (.json)','exp')}${btn('Importar copia','imp')}${btn('Seguridad · PIN','sec')}${btn('Resetear datos','resetMenu','','btn-danger')}${deferredInstall?btn('Instalar app','inst','','span-2'):''}</div>`);
 },
 mov(){
   return card('Flujos',`<div class="act-grid cols-3">${btn('+ Gasto','ex','','pri')}${btn('+ Ingreso','in')}${btn('Transferir','tr')}</div><div class="act"><input data-f="q" placeholder="Buscar concepto" value="${esc(F.q)}"><select data-f="cat"><option value="">Todas las categorías</option>${[...new Set([...CATS,...ING])].map(c=>`<option${F.cat===c?' selected':''}>${c}</option>`).join('')}</select><label>Desde<input type="date" data-f="from" value="${F.from}"></label><label>Hasta<input type="date" data-f="to" value="${F.to}"></label><select data-f="sort">${Object.entries({date:'Más recientes',old:'Más antiguos',max:'Mayor importe',min:'Menor importe'}).map(([k,v])=>`<option value="${k}"${F.sort===k?' selected':''}>${v}</option>`).join('')}</select></div><div id="list">${movList()}</div>`);
@@ -479,7 +484,7 @@ hist(){
     line('Debo / me deben',money(s.owe)+' / '+money(s.owed))+
     line('Saldo final disponible',money(s.disp))+
     `<div class="act-grid">${btn('Cerrar mes','close','','pri')}${btn('Informe mensual','rm')}${btn('Informe anual','ry')}${btn('Exportar .json','exp')}</div>`+
-    (cl?`<details><summary>Cierre guardado el ${cl.date}</summary><textarea class="rep" readonly>${esc(cl.text)}</textarea></details>`:'')
+    (cl?`<details><summary>Cierre guardado el ${cl.date}</summary><textarea class="rep" readonly>${esc(cl.text)}</textarea><div class="act-grid">${btn('Copiar cierre','copyClose')}${btn('Borrar cierre','delClose','','btn-danger')}</div></details>`:'')
   )+
   card('Categorías',cats(s),'half')+
   card('Flujos',s.v.map(movRow).join('')||empty('Sin flujos.'),'half')+
@@ -533,10 +538,128 @@ function showReport(a){
   };
   $('#dlg').showModal();
 }
-function demo(){
-  const d=fecha(),b={d,demo:true,f:'disp'};
-  S.mov.push({...b,id:uid(),t:'in',a:1100,cat:ING[0],c:'[EJEMPLO] Ingreso'},{...b,id:uid(),t:'ex',a:18,cat:CATS[0],c:'[EJEMPLO] Almuerzo'});
-  S.debts.push({id:uid(),k:'owed',p:'[EJEMPLO] Ana',cat:DCAT[2],desc:'Préstamo',orig:50,date:d,due:'',demo:true});
+/* === Reseteo selectivo y total con doble confirmación === */
+function countClosures(){
+  return Object.values(S.months).filter(m=>m&&m.closed).length;
+}
+function resetSpecs(){
+  return {
+    money:{
+      title:'Resetear dinero y flujos',
+      desc:'Borra todos los ingresos, gastos y transferencias ('+S.mov.length+' registros). Los saldos volverán a S/0.00.',
+      run:()=>{S.mov=[]}
+    },
+    reports:{
+      title:'Resetear cierres e informes',
+      desc:'Borra todos los cierres mensuales guardados en Historial ('+countClosures()+' cierres). Tu dinero y flujos no cambian.',
+      run:()=>{Object.keys(S.months).forEach(k=>{if(S.months[k]&&S.months[k].closed)delete S.months[k].closed})}
+    },
+    accounts:{
+      title:'Resetear cuentas de ahorro',
+      desc:'Elimina las cuentas de ahorro creadas ('+S.accounts.length+') y sus transferencias o movimientos asociados.',
+      run:()=>{
+        const ids=new Set(S.accounts.map(a=>a.id));
+        S.accounts=[];
+        S.mov=S.mov.filter(x=>!ids.has(x.f)&&!ids.has(x.to));
+      }
+    },
+    debts:{
+      title:'Resetear deudas y cobros',
+      desc:'Borra todas las deudas y cobros registrados ('+S.debts.length+' registros). Los flujos ya hechos se mantienen.',
+      run:()=>{S.debts=[];S.mov.forEach(x=>{if(x.debt)delete x.debt})}
+    },
+    budgets:{
+      title:'Resetear presupuestos',
+      desc:'Restablece los presupuestos mensuales e ingresos previstos a sus valores predeterminados.',
+      run:()=>{
+        Object.keys(S.months).forEach(k=>{
+          const cl=S.months[k]?.closed;
+          if(cl)S.months[k]={closed:cl};
+          else delete S.months[k];
+        });
+      }
+    },
+    notes:{
+      title:'Resetear notas',
+      desc:'Borra por completo el contenido guardado en la pestaña Notas.',
+      run:()=>{S.notes=''}
+    },
+    all:{
+      title:'Resetear toda la app',
+      desc:'Borra TODA la información financiera: flujos ('+S.mov.length+'), cuentas ('+S.accounts.length+'), deudas ('+S.debts.length+'), cierres ('+countClosures()+'), presupuestos y notas.',
+      isAll:true,
+      run:(wipePin)=>{
+        S={months:{},mov:[],debts:[],accounts:[],notes:'',updatedAt:new Date().toISOString()};
+        if(wipePin){
+          SEC={enabled:false,hash:'',salt:'',autoLockSec:120,lockOnHide:true,bioEnabled:false,bioCredId:''};
+          unlocked=true;pinSetupStep=null;
+          try{localStorage.removeItem(SEC_KEY)}catch(e){}
+          updateLockUI();
+        }
+      }
+    }
+  };
+}
+function openResetModal(){
+  const f=$('#frm');f.onsubmit=e=>e.preventDefault();
+  f.innerHTML=`<h2>Resetear información</h2>
+    <div class="sec-row"><div><b>Dinero y flujos</b><br><small class="mut">${S.mov.length} registros · saldos a S/0.00</small></div>
+      <div>${btn('Resetear','resetAsk','money','mini btn-danger')}</div></div>
+    <div class="sec-row"><div><b>Cierres e informes</b><br><small class="mut">${countClosures()} guardados en Historial</small></div>
+      <div>${btn('Resetear','resetAsk','reports','mini btn-danger')}</div></div>
+    <div class="sec-row"><div><b>Cuentas de ahorro</b><br><small class="mut">${S.accounts.length} cuentas creadas</small></div>
+      <div>${btn('Resetear','resetAsk','accounts','mini btn-danger')}</div></div>
+    <div class="sec-row"><div><b>Deudas y cobros</b><br><small class="mut">${S.debts.length} registros</small></div>
+      <div>${btn('Resetear','resetAsk','debts','mini btn-danger')}</div></div>
+    <div class="sec-row"><div><b>Presupuestos</b><br><small class="mut">Volver a valores base</small></div>
+      <div>${btn('Resetear','resetAsk','budgets','mini btn-danger')}</div></div>
+    <div class="sec-row"><div><b>Notas</b><br><small class="mut">${S.notes.length} caracteres</small></div>
+      <div>${btn('Resetear','resetAsk','notes','mini btn-danger')}</div></div>
+    <div class="act-grid" style="margin-top:14px">
+      ${btn('Resetear toda la app','resetAsk','all','btn-danger span-2')}
+      <button type="button" id="cancel" class="span-2">Cerrar</button>
+    </div>`;
+  $('#cancel').onclick=()=>$('#dlg').close();
+  if(!$('#dlg').open)$('#dlg').showModal();
+}
+function openResetConfirm(type,step,wipePin=false){
+  const spec=resetSpecs()[type];if(!spec)return;
+  const f=$('#frm');f.onsubmit=e=>e.preventDefault();
+  if(step===1){
+    f.innerHTML=`<h2>${esc(spec.title)}</h2>
+      <div class="reset-warn">
+        <span class="reset-step">Confirmación 1 de 2</span>
+        ${esc(spec.desc)}
+      </div>
+      ${spec.isAll&&SEC.enabled?`<label><input type="checkbox" id="wipePinChk"${wipePin?' checked':''}>También eliminar PIN y biometría</label>`:''}
+      <div class="act-grid">
+        <button type="button" id="rstNext" class="btn-danger">Sí, continuar</button>
+        <button type="button" id="rstBack">Cancelar</button>
+      </div>`;
+    $('#rstBack').onclick=()=>openResetModal();
+    $('#rstNext').onclick=()=>{
+      const wp=!!($('#wipePinChk')?.checked);
+      openResetConfirm(type,2,wp);
+    };
+  }else{
+    f.innerHTML=`<h2>${esc(spec.title)}</h2>
+      <div class="reset-warn">
+        <span class="reset-step">Confirmación final (2 de 2)</span>
+        Esta acción no se puede deshacer.${spec.isAll&&wipePin?' También se eliminará tu PIN y biometría.':''} ¿Confirmas el borrado definitivo?
+      </div>
+      <div class="act-grid">
+        <button type="button" id="rstExec" class="pri" style="background:#e0245e">Borrar definitivamente</button>
+        <button type="button" id="rstBack">Cancelar</button>
+      </div>`;
+    $('#rstBack').onclick=()=>openResetModal();
+    $('#rstExec').onclick=()=>{
+      spec.run(wipePin);
+      $('#dlg').close();
+      save();
+      alert(spec.title+' completado.');
+    };
+  }
+  if(!$('#dlg').open)$('#dlg').showModal();
 }
 
 const A={
@@ -565,8 +688,20 @@ const A={
   pinOff:()=>{if(confirm('¿Desactivar el PIN de pantalla y la biometría?')){SEC.enabled=false;SEC.hash='';SEC.salt='';SEC.bioEnabled=false;SEC.bioCredId='';unlocked=true;pinSetupStep=null;saveSec();$('#dlg').close();updateLockUI();render()}},
   bioOn:async()=>{await registerBiometrics()},
   bioOff:()=>{SEC.bioEnabled=false;SEC.bioCredId='';saveSec();openSecurityModal()},
-  demo:()=>{demo();save()},
-  delDemo:()=>{const ids=S.debts.filter(d=>d.demo).map(d=>d.id),l=S.mov.filter(x=>!x.demo);l.forEach(x=>{if(ids.includes(x.debt))delete x.debt});const e=check(l);if(e)return alert(e);S.mov=l;S.debts=S.debts.filter(d=>!d.demo);save()}
+  resetMenu:openResetModal,
+  resetAsk:type=>openResetConfirm(type,1),
+  delClose:()=>{
+    if(!S.months[mes]?.closed)return;
+    if(confirm('¿Borrar el cierre guardado de '+nombre(mes)+'?')){
+      delete S.months[mes].closed;
+      save();
+    }
+  },
+  copyClose:()=>{
+    const txt=S.months[mes]?.closed?.text;if(!txt)return;
+    if(navigator.clipboard)navigator.clipboard.writeText(txt).then(()=>alert('Cierre copiado.'),()=>alert('No se pudo copiar automáticamente.'));
+    else alert('Mantén pulsado el texto del cierre para copiarlo.');
+  }
 };
 
 const NAV={inicio:['Inicio','M3 11l9-8 9 8v10H3z'],mov:['Flujos','M7 4v16m0 0l-4-4m4 4l4-4M17 20V4m0 0l-4 4m4-4l4 4'],ahorro:['Ahorros','M4 10a8 6 0 0116 0v4l-2 2v3h-3v-2H9v2H6v-3l-2-2zM10 7h4'],deudas:['Deudas','M3 6h18v12H3zM3 10h18'],hist:['Historial','M4 20V10m6 10V4m6 16v-7m4 7H2'],notas:['Notas','M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 9h8M8 13h8M8 17h5']};
