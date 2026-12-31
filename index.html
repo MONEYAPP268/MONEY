@@ -164,6 +164,8 @@ details{margin-top:10px}summary{cursor:pointer;font-weight:600}
 @media(max-width:420px){header{padding-left:10px;padding-right:10px}h1{font-size:20px;letter-spacing:.1em}.badge{display:none}.hdr-right #mes{max-width:172px}}
 @media(max-width:360px){h1{font-size:17px;letter-spacing:.06em}.hdr-right #mes{max-width:150px}}
 h2[tabindex]:focus{outline:none}
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+#mesBtn{min-height:36px;padding:4px 12px;font-size:12.5px;white-space:nowrap;text-transform:capitalize}
 </style>
 </head>
 <body>
@@ -755,7 +757,7 @@ document.addEventListener('input',e=>{
   const k=e.target.dataset.f;if(k){F[k]=e.target.value;const el=$('#list');if(el)el.innerHTML=movList()}
 });
 $('#importFile').onchange=e=>handleImportFile(e.target.files&&e.target.files[0]);
-$('#mes').onchange=e=>{if(e.target.value)mes=e.target.value;render()};
+$('#mes').onchange=e=>{if(/^(19|20)\d\d-(0[1-9]|1[0-2])$/.test(e.target.value))mes=e.target.value;render()};
 window.addEventListener('online',updateNetBadge);
 window.addEventListener('offline',updateNetBadge);
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;render()});
@@ -1010,6 +1012,18 @@ if(hit&&pass){setTimeout(()=>{if(tourI===i)step(i+1)},60);return}
 e.preventDefault();e.stopPropagation();if(hit||e.target.closest('#tNext'))step(i+1);else if(e.target.closest('#tSkip'))endTour(true)},true);
 addEventListener('resize',tourPlace);
 $('#cfgBtn').onclick=openSettings;
+/* Selector de mes y año en PC: sin texto libre (en el celular se usa el nativo) */
+if(matchMedia('(hover: hover) and (pointer: fine)').matches){
+  const inp=$('#mes'),b=document.createElement('button');b.type='button';b.id='mesBtn';inp.after(b);inp.style.display='none';
+  const label=()=>{b.textContent=nombre(mes)+' ▾'},base=render;
+  render=function(){base();label()};label();
+  TOUR.forEach(t=>{if(t[0]==='#mes')t[0]='#mesBtn'});
+  const pick=y=>{const f=openModal(`<h2>Elegir mes</h2><div class="ics"><button type="button" data-y="${y-1}" aria-label="Año anterior">‹</button><b>${y}</b><button type="button" data-y="${y+1}" aria-label="Año siguiente">›</button></div><div class="mgrid">${[...Array(12)].map((_,i)=>{const m=y+'-'+String(i+1).padStart(2,'0');return`<button type="button" data-m="${m}" class="${m===mes?'pri':''}">${new Date(y,i,15).toLocaleDateString('es-PE',{month:'short'})}</button>`}).join('')}</div><button type="button" id="mClose">Cerrar</button>`);
+    f.querySelectorAll('[data-y]').forEach(x=>x.onclick=()=>pick(Math.min(2099,Math.max(2000,+x.dataset.y))));
+    f.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{mes=x.dataset.m;$('#dlg').close();render()});
+    $('#mClose').onclick=()=>$('#dlg').close()};
+  b.onclick=()=>pick(+mes.slice(0,4));
+}
 </script>
 </body>
 </html>
