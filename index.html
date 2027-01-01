@@ -482,7 +482,7 @@ function movList(){
 const V={
 inicio(){
   const s=stats(mes),bm=r(s.in-s.total),m=v=>hide?'S/••••':money(v),ic=(a,l,p)=>`<button type="button" class="ic" data-a="${a}" aria-label="${l}"><svg viewBox="0 0 24 24"><path d="${p}"/></svg></button>`;
-  return card('',`<div class="ics"><small>Saldo disponible</small><div>${ic('cfg','Editar presupuesto','M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3')}${ic('eye',hide?'Mostrar montos':'Ocultar montos','M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6'+(hide?'M4 4l16 16':''))}</div></div><div class="big">${m(s.disp)}</div>${bar(hide?0:s.pct)}<small>Presupuesto del mes: ${m(s.c.budget)}${!hide&&s.c.budget?(s.left<0?'. Excedido '+money(-s.left):'. Restan '+money(s.left)):''}</small>`,'w hero')+
+  return card('',`<div class="ics"><small>${s.c.budget?(s.left<0?'Excedido del presupuesto':'Te queda del presupuesto'):'Saldo disponible'}</small><div>${ic('cfg','Editar presupuesto','M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3')}${ic('eye',hide?'Mostrar montos':'Ocultar montos','M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6'+(hide?'M4 4l16 16':''))}</div></div><div class="big">${m(s.c.budget?Math.abs(s.left):s.disp)}</div>${bar(hide?0:s.pct)}<small>Presupuesto del mes: ${m(s.c.budget)}. Gastado: ${m(s.spent)}${s.c.budget?'. Saldo disponible: '+m(s.disp):''}</small>`,'w hero')+
   `<div class="quick w">${btn('+ Gasto','ex','','pri')}${btn('+ Ingreso','in','','')}${btn('Transferir','tr','','')}</div>`+
   card('Pulso del mes',line('Ingresos',money(s.in))+line('Gastos',money(s.total))+line('Total en ahorros',money(s.sav))+line('Balance del mes',money(bm))+line('Debo / Me deben',money(s.owe)+' / '+money(s.owed)));
 },
